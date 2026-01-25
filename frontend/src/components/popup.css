@@ -1,0 +1,91 @@
+.popup-container {
+    width: 350px;
+    padding: 20px 18px 18px 18px;
+    font-family: 'Segoe UI', sans-serif;
+    background: #181c24;
+    border-radius: 18px;
+    box-shadow: 0 4px 24px 0 rgba(0,0,0,0.25);
+    color: #f3f3f3;
+    border: 1.5px solid #23283a;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.logo-container {
+    margin-right: 12px;
+}
+
+.logo {
+    width: 48px;
+    height: 48px;
+    background: #23283a;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    border: 2.5px solid #4285f4;
+    box-shadow: 0 2px 8px 0 rgba(66,133,244,0.15);
+}
+
+.header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+    color: #f3f3f3;
+    letter-spacing: 1px;
+}
+
+.transcript-area {
+    height: 140px;
+    overflow-y: auto;
+    background: #23283a;
+    border: 1.5px solid #2d3347;
+    padding: 12px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: #e0e0e0;
+    border-radius: 10px;
+    transition: background 0.2s;
+}
+
+button, .toggle-btn, .summarize-btn, .download-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(90deg, #4285f4 60%, #1a73e8 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px 0 rgba(66,133,244,0.10);
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+.toggle-btn {
+    margin-bottom: 16px;
+}
+
+.summarize-btn {
+    background: linear-gradient(90deg, #34a853 60%, #0f9d58 100%);
+    margin-bottom: 0;
+}
+
+.download-btn {
+    background: linear-gradient(90deg, #fbbc05 60%, #f29900 100%);
+    color: #23283a;
+    margin-top: 10px;
+}
+
+button:disabled, .summarize-btn:disabled {
+    background: #444b5a;
+    color: #888;
+    cursor: not-allowed;
+    box-shadow: none;
+}
