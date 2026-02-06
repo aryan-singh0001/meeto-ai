@@ -25,20 +25,20 @@ const Popup = () => {
     } else {
       console.warn("Chrome API not detected. Are you running as an extension?");
     }
-  }, []);
 
-  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === "TRANSCRIPT_UPDATE") {
-      const displayElement = document.getElementById("transcript-container");
-      if (displayElement) {
-        // Update the UI with the combined full and interim text
-        displayElement.innerText = message.text;
+    chrome?.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
+      if (message.type === "TRANSCRIPT_UPDATE") {
+        const displayElement = document.getElementById("transcript-container");
+        if (displayElement) {
+          // Update the UI with the combined full and interim text
+          displayElement.innerText = message.text;
 
-        // Optional: Auto-scroll to the bottom as new text arrives
-        displayElement.scrollTop = displayElement.scrollHeight;
+          // Optional: Auto-scroll to the bottom as new text arrives
+          displayElement.scrollTop = displayElement.scrollHeight;
+        }
       }
-    }
-  });
+    });
+  }, []);
 
   const toggleRecording = () => {
     const newRecordingState = !isRecording;
