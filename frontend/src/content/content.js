@@ -1,67 +1,116 @@
-let recognition;
-let isTranscribing = false;
-let fullTranscript = ""; // Keep track of the history here
+let recognition = null;
+let isRecording = false;
+let fullTranscript = "";
 
-function setupSpeechRecognition() {
+function createRecognition() {
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
+
   if (!SpeechRecognition) {
-    console.error("Speech Recognition not supported in this browser.");
-    return;
+    console.error("SpeechRecognition not supported.");
+    return null;
   }
 
-  recognition = new SpeechRecognition();
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.lang = "en-US";
+  const rec = new SpeechRecognition();
+  rec.continuous = true;       // ← Don't stop after silence
+  rec.interimResults = true;
+  rec.lang = "en-US";
 
-  recognition.onresult = (event) => {
+  rec.onresult = (event) => {
     let interimTranscript = "";
-    let transcript = "";
+
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const text = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        fullTranscript += text + " "; // Add to permanent history
+      const result = event.results[i];
+      if (result.isFinal) {
+        fullTranscript += result[0].transcript + " ";
       } else {
-        interimTranscript += text; // Temporary text currently being spoken
+        interimTranscript += result[0].transcript;
       }
     }
-    // Send transcript to the popup or background
+
+    // Send combined transcript to background → popup
     chrome.runtime.sendMessage({
       type: "TRANSCRIPT_UPDATE",
       text: fullTranscript + interimTranscript,
     });
-    console.log("Current Transcript:", fullTranscript + interimTranscript);
   };
 
-  // Auto-restart if it crashes or times out while we are supposed to be recording
-  recognition.onend = () => {
-    if (isTranscribing) {
-      setTimeout(() => {
-        try {
-          recognition.start();
-        } catch (e) {
-          console.error(e);
-        }
-      }, 100);
+  rec.onerror = (event) => {
+    console.warn("[Meeto] Recognition error:", event.error);
+
+    // "aborted" fires when tab is hidden — restart automatically
+    if (
+      isRecording &&
+      (event.error === "aborted" || event.error === "no-speech")
+    ) {
+      restartRecognition();
     }
   };
 
-  recognition.onerror = (event) => console.error("Speech Error:", event.error);
+  // KEY FIX: onend fires when minimized/backgrounded — restart if still recording
+  rec.onend = () => {
+    console.log("[Meeto] Recognition ended. isRecording:", isRecording);
+    if (isRecording) {
+      restartRecognition();
+    }
+  };
+
+  return rec;
 }
 
-// Listen for messages from the Popup UI
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === "START_TRANSCRIPTION") {
-    if (!recognition) setupSpeechRecognition();
-    fullTranscript = "";
-    recognition.start();
-    isTranscribing = true;
-    sendResponse({ status: "Started" });
-  } else if (request.action === "STOP_TRANSCRIPTION") {
-    recognition.stop();
-    isTranscribing = false;
-    sendResponse({ status: "Stopped" });
+function restartRecognition() {
+  // Small delay prevents rapid restart loops
+  setTimeout(() => {
+    if (isRecording) {
+      console.log("[Meeto] Restarting recognition...");
+      try {
+        recognition = createRecognition();
+        recognition?.start();
+      } catch (err) {
+        console.warn("[Meeto] Restart failed:", err);
+      }
+    }
+  }, 300);
+}
+
+function startTranscription() {
+  if (isRecording) return;
+  isRecording = true;
+  fullTranscript = "";
+  recognition = createRecognition();
+  recognition?.start();
+  console.log("[Meeto] Transcription started.");
+}
+
+function stopTranscription() {
+  isRecording = false;
+  recognition?.stop();
+  recognition = null;
+  console.log("[Meeto] Transcription stopped.");
+}
+
+// Handle page visibility changes (tab minimize, window switch)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    console.log("[Meeto] Tab hidden — recognition will auto-restart via onend.");
+    // recognition.onend will handle the restart automatically
+  } else if (document.visibilityState === "visible" && isRecording) {
+    console.log("[Meeto] Tab visible again — ensuring recognition is running.");
+    // If somehow recognition died while hidden, restart it
+    if (!recognition) {
+      restartRecognition();
+    }
+  }
+});
+
+// Listen for messages from popup
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "START_TRANSCRIPTION") {
+    startTranscription();
+    sendResponse({ ok: true });
+  } else if (message.action === "STOP_TRANSCRIPTION") {
+    stopTranscription();
+    sendResponse({ ok: true, transcript: fullTranscript });
   }
   return true;
 });

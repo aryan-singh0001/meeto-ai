@@ -1,7 +1,8 @@
 import { jsPDF } from "jspdf";
 import "./popup.css";
-import { useState } from "react";
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
+
+const isExtension = typeof chrome !== "undefined" && !!chrome?.runtime?.id === "string";
 
 const Popup = () => {
   const [transcript, setTranscript] = useState("");
@@ -10,21 +11,17 @@ const Popup = () => {
   const [isRecording, setIsRecording] = useState(false);
 
   useEffect(() => {
-    if (
-      typeof chrome !== "undefined" &&
-      chrome.runtime &&
-      chrome.runtime.onMessage
-    ) {
-      const listener = (message) => {
-        if (message.type === "TRANSCRIPT_UPDATE") {
-          setTranscript(message.text);
-        }
-      };
-      chrome.runtime.onMessage.addListener(listener);
-      return () => chrome.runtime.onMessage.removeListener(listener);
-    } else {
+    if (!isExtension) {
       console.warn("Chrome API not detected. Are you running as an extension?");
     }
+    const listener = (message) => {
+      if (message.type === "TRANSCRIPT_UPDATE") {
+        setTranscript(message.text);
+      }
+    };
+    chrome.runtime.onMessage.addListener(listener);
+    return () => chrome.runtime.onMessage.removeListener(listener);
+    
 
     chrome?.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
       if (message.type === "TRANSCRIPT_UPDATE") {
@@ -41,29 +38,34 @@ const Popup = () => {
   }, []);
 
   const toggleRecording = () => {
+    if(isExtension) {
+      console.warn("Chrome API unavailable. Cannot toggle recording."); 
+    }
+
     const newRecordingState = !isRecording;
-    setIsRecording(newRecordingState);
-    const action = newRecordingState
-      ? "START_TRANSCRIPTION"
-      : "STOP_TRANSCRIPTION";
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
 
-      if (!activeTab?.id) return;
+      if(!activeTab?.id) return;
 
       if (activeTab.url?.startsWith("chrome://")) {
         console.warn("Cannot record on internal chrome:// pages.");
-        return;
+        return
       }
+    
 
-      chrome.tabs.sendMessage(activeTab.id, { action }, (response) => {
+      // setIsRecording(newRecordingState);
+
+      const action = newRecordingState ? "START_TRANSCRIPTION" : "STOP_TRANSCRIPTION";
+
+      chrome.tabs.sendMessage(activeTab.id, { action }, (response)  => {
         if (chrome.runtime.lastError) {
-          // This catches the "Could not establish connection" error gracefully
+          // This catches the "Could not establish connection"  error gracefully
           console.warn(
-            "Content script not loaded yet. Please refresh the page.",
+            "Content script not loaded yet. Please refresh the  page.",
           );
-          setIsRecording(false); // Reset UI state since message failed
+          setIsRecording(false); // Reset UI state since message  failed
         } else {
           setIsRecording(newRecordingState);
         }
@@ -107,7 +109,6 @@ const Popup = () => {
       String(summaryData.summary),
       maxLineWidth,
     );
-
     doc.text(textLines, margin, 20);
     doc.save("meeting.pdf"); //Generates Pdf as per requirements
   };

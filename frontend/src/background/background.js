@@ -2,6 +2,12 @@ chrome.runtime.onInstalled.addListener(() => {
     console.log("Meeto.ai Extension Intsalled");
 })
 
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if(alarm.name === "keepAlive") {
+        console.log("[Meeto] Service worker keep-alive ping")
+    }
+})
+
 // Central Hub for Messages
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     
