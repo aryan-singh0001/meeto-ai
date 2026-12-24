@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import "./popup.css";
 import { useState, useEffect } from "react";
 
-const isExtension = typeof chrome !== "undefined" && !!chrome?.runtime?.id === "string";
+const isExtension = typeof chrome !== "undefined" && typeof chrome?.runtime?.id === "string";
 
 const Popup = () => {
   const [transcript, setTranscript] = useState("");
@@ -13,6 +13,7 @@ const Popup = () => {
   useEffect(() => {
     if (!isExtension) {
       console.warn("Chrome API not detected. Are you running as an extension?");
+      return;
     }
     const listener = (message) => {
       if (message.type === "TRANSCRIPT_UPDATE") {
